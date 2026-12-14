@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Economy or Premium Economy?</title>
+<style>
+  :root {
+    --bg: #f5f6f8; --card: #fff; --text: #14181f; --muted: #5b6472; --line: #dfe3ea;
+    --navy: #0b2a5b; --gold: #c9a227; --good: #1a7f4b; --good-bg: #e6f4ec;
+    --neutral-bg: #eef0f4; --bad: #b3261e; --bar: #aab4c5;
+    color-scheme: light dark;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0e1116; --card: #171b22; --text: #e8ebf0; --muted: #98a1b0; --line: #2a303b;
+      --navy: #7ea6ec; --gold: #e0be4a; --good: #4cc38a; --good-bg: #12281d;
+      --neutral-bg: #202632; --bad: #f2827a; --bar: #4a5568;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-variant-numeric: tabular-nums;
+  }
+  main { max-width: 880px; margin: 0 auto; padding: 24px 16px 48px; display: grid; gap: 16px; }
+  h1 { margin: 0; font-size: 1.75rem; color: var(--navy); }
+  .sub { margin: 4px 0 0; color: var(--muted); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
+  label { display: grid; gap: 4px; font-size: .85rem; color: var(--muted); }
+  input, select {
+    font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--line);
+    border-radius: 8px; padding: 8px 10px; min-width: 0; width: 100%;
+  }
+  input:focus-visible, select:focus-visible, summary:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+  .row { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; }
+  .row > label { flex: 1 1 160px; }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .seg label { display: block; color: var(--text); font-size: .95rem; }
+  .seg input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  .seg span { display: block; padding: 8px 16px; cursor: pointer; }
+  .seg input:checked + span { background: var(--navy); color: var(--card); }
+  .seg input:focus-visible + span { outline: 2px solid var(--gold); outline-offset: -2px; }
+  .fares { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .fare { position: relative; display: grid; gap: 12px; }
+  .fare.premium { border-color: var(--gold); }
+  .fare h2 { margin: 0; font-size: 1.05rem; }
+  .badge {
+    position: absolute; top: 12px; right: 12px; background: var(--gold); color: #1b1600;
+    font-weight: 700; font-size: .85rem; padding: 2px 10px; border-radius: 999px;
+  }
+  .money { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 8px; }
+  .money b { color: var(--muted); }
+  .verdict { background: var(--neutral-bg); display: grid; gap: 8px; }
+  .verdict.premium { background: var(--good-bg); border-color: var(--good); }
+  .verdict h2 { margin: 0; font-size: 1.9rem; line-height: 1.15; }
+  .verdict.premium h2 { color: var(--good); }
+  .verdict p { margin: 0; color: var(--muted); }
+  .bars { display: grid; gap: 6px; margin-top: 8px; font-size: .85rem; color: var(--muted); }
+  .bar { height: 10px; background: var(--line); border-radius: 5px; overflow: hidden; }
+  .bar > i { display: block; height: 100%; background: var(--bar); }
+  .bar.net > i { background: var(--navy); }
+  .verdict.premium .bar.net > i { background: var(--good); }
+  .error { color: var(--bad); border-color: var(--bad); }
+  dl { margin: 0; }
+  .line { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+  .line dt { color: var(--muted); }
+  .line dd { margin: 0; font-weight: 500; }
+  .line.total { font-weight: 700; border-bottom: 2px solid var(--text); }
+  .line.total dt { color: var(--text); }
+  .line.total dd { font-weight: 700; }
+  details summary { cursor: pointer; font-weight: 600; }
+  details .row { margin-top: 12px; }
+  .formula { font: .85rem/1.7 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--muted); }
+  .formula div { white-space: pre-wrap; }
+  [hidden] { display: none !important; }
+  @media (max-width: 640px) {
+    .fares { grid-template-columns: 1fr; }
+    .verdict h2 { font-size: 1.5rem; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Economy or Premium Economy?</h1>
+    <p class="sub">Singapore Airlines · enter both fares to see which is worth it.</p>
+  </header>
+
+  <section class="card row" aria-label="Route">
+    <label>Route from Singapore
+      <select id="route"></select>
+    </label>
+    <div class="seg" role="radiogroup" aria-label="Trip type">
+      <label><input type="radio" name="trip" value="2" checked><span>Return</span></label>
+      <label><input type="radio" name="trip" value="1"><span>One-way</span></label>
+    </div>
+    <label id="customMilesWrap" hidden>One-way miles
+      <input id="miles" type="text" inputmode="decimal">
+    </label>
+    <label id="customHoursWrap" hidden>One-way flight hours
+      <input id="hours" type="text" inputmode="decimal">
+    </label>
+  </section>
+
+  <section class="fares">
+    <div class="card fare">
+      <h2>Economy</h2>
+      <label>Fare type <select id="economyType"></select></label>
+      <label>Fare (S$)
+        <span class="money"><b>S$</b><input id="economyFare" type="text" inputmode="decimal" value="728"></span>
+      </label>
+    </div>
+    <div class="card fare premium">
+      <h2>Premium Economy</h2>
+      <span class="badge" id="gapBadge"></span>
+      <label>Fare type <select id="premiumType"></select></label>
+      <label>Fare (S$)
+        <span class="money"><b>S$</b><input id="premiumFare" type="text" inputmode="decimal" value="1988"></span>
+      </label>
+    </div>
+  </section>
+
+  <section class="card error" id="error" role="alert" hidden></section>
+
+  <section class="card verdict" id="verdict" aria-live="polite">
+    <h2 id="verdictTitle"></h2>
+    <p id="verdictMax"></p>
+    <p id="verdictRate"></p>
+    <div class="bars">
+      <div>Net cost <span id="barNetText"></span></div>
+      <div class="bar net"><i id="barNet"></i></div>
+      <div>Comfort budget <span id="barBudgetText"></span></div>
+      <div class="bar"><i id="barBudget"></i></div>
+    </div>
+  </section>
+
+  <section class="card" id="breakdownCard">
+    <dl>
+      <div class="line"><dt>Fare gap</dt><dd id="rGap"></dd></div>
+      <div class="line"><dt id="lFlight">Extra flight miles</dt><dd id="rFlight"></dd></div>
+      <div class="line"><dt id="lCard">Extra card miles</dt><dd id="rCard"></dd></div>
+      <div class="line"><dt>Baggage fees avoided</dt><dd id="rBag"></dd></div>
+      <div class="line total"><dt>Net cost</dt><dd id="rNet"></dd></div>
+      <div class="line"><dt id="lBudget">Comfort budget</dt><dd id="rBudget"></dd></div>
+      <div class="line"><dt>Break-even gap</dt><dd id="rBreak"></dd></div>
+    </dl>
+  </section>
+
+  <details class="card">
+    <summary>Your assumptions</summary>
+    <div class="row">
+      <label>Comfort value k (S$/hr)<input id="k" type="text" inputmode="decimal"></label>
+      <label>Mile value p (S$/mile)<input id="p" type="text" inputmode="decimal"></label>
+      <label>Card earn c (miles per S$)<input id="c" type="text" inputmode="decimal"></label>
+      <label>Baggage fees avoided B (S$)<input id="baggage" type="text" inputmode="decimal"></label>
+    </div>
+  </details>
+
+  <footer class="card formula" aria-label="Formulas">
+    <div>Net = G − p(ΔM + cG) − B</div>
+    <div>Upgrade ⇔ Net ≤ k·H</div>
+    <div>G* = (kH + pΔM + B)/(1 − cp)</div>
+    <div>An independent estimate, not an official Singapore Airlines tool.</div>
+  </footer>
+</main>
+
+<script type="module">
+import { ROUTES, ECONOMY_FARES, PREMIUM_FARES, DEFAULTS, evaluate } from './calc.js';
+
+const $ = (id) => document.getElementById(id);
+const money = (n) => `${n < 0 ? '−' : ''}S$${Math.abs(n).toLocaleString('en-SG', { maximumFractionDigits: 0 })}`;
+const num = (n) => n.toLocaleString('en-SG', { maximumFractionDigits: 0 });
+const read = (id) => ($(id).value.trim() === '' ? NaN : Number($(id).value));
+
+const fill = (select, entries, selected) => {
+  select.innerHTML = '';
+  for (const [value, { label }] of entries) select.add(new Option(label, value, false, value === selected));
+};
+
+fill($('route'), [...Object.entries(ROUTES), ['custom', { label: 'Custom' }]], 'tokyo');
+fill($('economyType'), Object.entries(ECONOMY_FARES), 'lite');
+fill($('premiumType'), Object.entries(PREMIUM_FARES), 'lite');
+for (const key of Object.keys(DEFAULTS)) $(key).value = DEFAULTS[key];
+
+const applyRoute = () => {
+  const route = ROUTES[$('route').value];
+  if (route) {
+    $('miles').value = route.miles;
+    $('hours').value = route.hours;
+  }
+  const custom = !route;
+  $('customMilesWrap').hidden = !custom;
+  $('customHoursWrap').hidden = !custom;
+};
+
+const legs = () => Number(document.querySelector('input[name="trip"]:checked').value);
+
+const render = () => {
+  const input = {
+    economyFare: read('economyFare'),
+    premiumFare: read('premiumFare'),
+    economyType: $('economyType').value,
+    premiumType: $('premiumType').value,
+    miles: read('miles'),
+    hours: read('hours'),
+    legs: legs(),
+    k: read('k'),
+    p: read('p'),
+    c: read('c'),
+    baggage: read('baggage'),
+  };
+
+  let r;
+  try {
+    r = evaluate(input);
+  } catch (e) {
+    $('error').textContent = e.message;
+    $('error').hidden = false;
+    $('verdict').hidden = true;
+    $('breakdownCard').hidden = true;
+    $('gapBadge').hidden = true;
+    return;
+  }
+  $('error').hidden = true;
+  $('verdict').hidden = false;
+  $('breakdownCard').hidden = false;
+  $('gapBadge').hidden = false;
+
+  const premium = r.verdict === 'premium';
+  $('gapBadge').textContent = `${r.gap >= 0 ? '+' : ''}${money(r.gap)}`;
+  $('verdict').classList.toggle('premium', premium);
+  $('verdictTitle').textContent = premium ? 'Premium Economy is worth it' : 'Stick with Economy';
+  $('verdictMax').textContent = `Worth up to ${money(r.maxPremiumFare)} for Premium Economy on this route.`;
+  $('verdictRate').textContent = `Net cost ${money(r.netPerHour)}/hr vs your ${money(input.k)}/hr.`;
+
+  const scale = Math.max(r.netCost, r.comfortBudget, 1);
+  $('barNet').style.width = `${Math.max(0, r.netCost) / scale * 100}%`;
+  $('barBudget').style.width = `${r.comfortBudget / scale * 100}%`;
+  $('barNetText').textContent = money(r.netCost);
+  $('barBudgetText').textContent = `${money(r.comfortBudget)} (k × H)`;
+
+  $('rGap').textContent = money(r.gap);
+  $('lFlight').textContent = `− Extra flight miles (${num(r.extraFlightMiles)} mi × ${input.p})`;
+  $('rFlight').textContent = `− ${money(r.flightMilesValue)}`;
+  $('lCard').textContent = `− Extra card miles (${input.c} × G × ${input.p})`;
+  $('rCard').textContent = `− ${money(r.cardMilesValue)}`;
+  $('rBag').textContent = `− ${money(r.baggage)}`;
+  $('rNet').textContent = `= ${money(r.netCost)}`;
+  $('lBudget').textContent = `Comfort budget (${money(input.k)} × ${r.hours} hr)`;
+  $('rBudget').textContent = money(r.comfortBudget);
+  $('rBreak').textContent = money(r.breakEvenGap);
+};
+
+$('route').addEventListener('input', applyRoute);
+document.addEventListener('input', render);
+
+applyRoute();
+render();
+</script>
+</body>
+</html>
