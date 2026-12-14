@@ -4,81 +4,74 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Economy or Premium Economy?</title>
+<meta name="claude:search" content="A calculator that compares an Economy fare with a Premium Economy fare on the same route and says which is the better value. Enter both prices, pick the route and fare types, and it weighs the extra miles, card miles, baggage and flight hours against what comfort is worth per hour. Dark navy page with a large verdict and a line-item breakdown, like a fare comparison or upgrade calculator.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@800&family=Red+Hat+Text:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
   :root {
-    --bg: #f5f6f8; --card: #fff; --text: #14181f; --muted: #5b6472; --line: #dfe3ea;
-    --navy: #0b2a5b; --gold: #c9a227; --good: #1a7f4b; --good-bg: #e6f4ec;
-    --neutral-bg: #eef0f4; --bad: #b3261e; --bar: #aab4c5;
-    color-scheme: light dark;
+    color-scheme: dark;
+    --bg: #0b1433; --card: #131f4a; --text: #eef1fb; --muted: #a9b3d6; --line: #26346b;
+    --blue: #3b4fd8; --teal: #4fc1c6; --sun: #f7e463; --red: #e8452c; --bar: #5566a8;
   }
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --bg: #0e1116; --card: #171b22; --text: #e8ebf0; --muted: #98a1b0; --line: #2a303b;
-      --navy: #7ea6ec; --gold: #e0be4a; --good: #4cc38a; --good-bg: #12281d;
-      --neutral-bg: #202632; --bad: #f2827a; --bar: #4a5568;
-    }
-  }
-  * { box-sizing: border-box; }
+  :root[data-theme=light], :root[data-theme=dark] { color-scheme: dark; }
+  * { box-sizing: border-box; min-width: 0; }
   body {
-    margin: 0; background: var(--bg); color: var(--text);
-    font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    margin: 0; background: var(--bg); color: var(--text); overflow-x: clip;
+    font: 16px/1.55 "Red Hat Text", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     font-variant-numeric: tabular-nums;
   }
-  main { max-width: 880px; margin: 0 auto; padding: 24px 16px 48px; display: grid; gap: 16px; }
-  h1 { margin: 0; font-size: 1.75rem; color: var(--navy); }
-  .sub { margin: 4px 0 0; color: var(--muted); }
+  main { max-width: 880px; margin: 0 auto; padding: 32px 16px 48px; display: grid; gap: 16px; }
+  h1, .verdict h2 { font-family: "Red Hat Display", system-ui, sans-serif; font-weight: 800; line-height: 1.05; }
+  h1 { margin: 0; font-size: clamp(32px, 6vw, 48px); }
+  .sub { margin: 8px 0 0; color: var(--muted); }
   .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
-  label { display: grid; gap: 4px; font-size: .85rem; color: var(--muted); }
+  label { display: grid; gap: 4px; font-size: .9rem; color: var(--muted); }
   input, select {
-    font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--line);
-    border-radius: 8px; padding: 8px 10px; min-width: 0; width: 100%;
+    font: inherit; font-size: 16px; color: var(--text); background: var(--bg); border: 1px solid var(--line);
+    border-radius: 8px; padding: 10px 12px; min-height: 44px; width: 100%;
   }
-  input:focus-visible, select:focus-visible, summary:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+  input:focus-visible, select:focus-visible, summary:focus-visible { outline: 2px solid var(--sun); outline-offset: 2px; }
   .row { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; }
   .row > label { flex: 1 1 160px; }
   .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
-  .seg label { display: block; color: var(--text); font-size: .95rem; }
-  .seg input { position: absolute; opacity: 0; width: 1px; height: 1px; }
-  .seg span { display: block; padding: 8px 16px; cursor: pointer; }
-  .seg input:checked + span { background: var(--navy); color: var(--card); }
-  .seg input:focus-visible + span { outline: 2px solid var(--gold); outline-offset: -2px; }
-  .fares { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .seg label { display: block; color: var(--text); font-size: 1rem; }
+  .seg input { position: absolute; opacity: 0; width: 1px; height: 1px; min-height: 0; }
+  .seg span { display: block; padding: 10px 18px; min-height: 44px; cursor: pointer; }
+  .seg input:checked + span { background: var(--blue); }
+  .seg input:focus-visible + span { outline: 2px solid var(--sun); outline-offset: -2px; }
+  .fares { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 16px; }
   .fare { position: relative; display: grid; gap: 12px; }
-  .fare.premium { border-color: var(--gold); }
-  .fare h2 { margin: 0; font-size: 1.05rem; }
+  .fare.premium { border-color: var(--teal); }
+  .fare h2 { margin: 0; font-size: 1.1rem; }
   .badge {
-    position: absolute; top: 12px; right: 12px; background: var(--gold); color: #1b1600;
-    font-weight: 700; font-size: .85rem; padding: 2px 10px; border-radius: 999px;
+    position: absolute; top: 14px; right: 14px; background: var(--sun); color: #0b1433;
+    font-weight: 700; font-size: .9rem; padding: 2px 10px; border-radius: 999px;
   }
-  .money { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 8px; }
+  .money { display: grid; grid-template-columns: auto minmax(0,1fr); align-items: center; gap: 8px; }
   .money b { color: var(--muted); }
-  .verdict { background: var(--neutral-bg); display: grid; gap: 8px; }
-  .verdict.premium { background: var(--good-bg); border-color: var(--good); }
-  .verdict h2 { margin: 0; font-size: 1.9rem; line-height: 1.15; }
-  .verdict.premium h2 { color: var(--good); }
-  .verdict p { margin: 0; color: var(--muted); }
-  .bars { display: grid; gap: 6px; margin-top: 8px; font-size: .85rem; color: var(--muted); }
-  .bar { height: 10px; background: var(--line); border-radius: 5px; overflow: hidden; }
-  .bar > i { display: block; height: 100%; background: var(--bar); }
-  .bar.net > i { background: var(--navy); }
-  .verdict.premium .bar.net > i { background: var(--good); }
-  .error { color: var(--bad); border-color: var(--bad); }
+  .verdict { background: var(--blue); border-color: var(--blue); display: grid; gap: 8px; padding: 24px; }
+  .verdict.premium { background: var(--teal); border-color: var(--teal); color: #0b1433; }
+  .verdict h2 { margin: 0; font-size: clamp(32px, 5.5vw, 46px); }
+  .verdict p { margin: 0; font-size: 1.05rem; }
+  .bars { display: grid; gap: 6px; margin-top: 12px; font-size: .9rem; }
+  .bar { height: 12px; background: rgb(255 255 255 / .2); border-radius: 6px; overflow: hidden; }
+  .bar > i { display: block; height: 100%; background: currentColor; }
+  .bar.net > i { background: var(--sun); }
+  .verdict.premium .bar.net > i { background: #0b1433; }
+  .error { color: #fff; background: var(--red); border-color: var(--red); }
   dl { margin: 0; }
-  .line { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+  .line { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
   .line dt { color: var(--muted); }
-  .line dd { margin: 0; font-weight: 500; }
-  .line.total { font-weight: 700; border-bottom: 2px solid var(--text); }
+  .line dd { margin: 0; font-weight: 500; white-space: nowrap; }
+  .line.total { font-weight: 700; border-bottom: 2px solid var(--sun); }
   .line.total dt { color: var(--text); }
-  .line.total dd { font-weight: 700; }
-  details summary { cursor: pointer; font-weight: 600; }
+  .line.total dd { font-weight: 700; color: var(--sun); }
+  details summary { cursor: pointer; font-weight: 700; min-height: 28px; }
   details .row { margin-top: 12px; }
-  .formula { font: .85rem/1.7 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--muted); }
-  .formula div { white-space: pre-wrap; }
+  .formula { font-size: .95rem; line-height: 1.8; color: var(--muted); }
+  .formula div:not(:last-child) { color: var(--text); }
   [hidden] { display: none !important; }
-  @media (max-width: 640px) {
-    .fares { grid-template-columns: 1fr; }
-    .verdict h2 { font-size: 1.5rem; }
-  }
+  @media (max-width: 640px) { .fares { grid-template-columns: minmax(0,1fr); } }
 </style>
 </head>
 <body>
@@ -171,12 +164,14 @@ import { ROUTES, ECONOMY_FARES, PREMIUM_FARES, DEFAULTS, evaluate } from './calc
 
 const $ = (id) => document.getElementById(id);
 const money = (n) => `${n < 0 ? '−' : ''}S$${Math.abs(n).toLocaleString('en-SG', { maximumFractionDigits: 0 })}`;
+const signed = (n) => `${n < 0 ? '+' : '−'} ${money(Math.abs(n))}`;
 const num = (n) => n.toLocaleString('en-SG', { maximumFractionDigits: 0 });
 const read = (id) => ($(id).value.trim() === '' ? NaN : Number($(id).value));
 
 const fill = (select, entries, selected) => {
   select.innerHTML = '';
-  for (const [value, { label }] of entries) select.add(new Option(label, value, false, value === selected));
+  for (const [value, { label }] of entries) select.add(new Option(label, value));
+  select.value = selected;
 };
 
 fill($('route'), [...Object.entries(ROUTES), ['custom', { label: 'Custom' }]], 'tokyo');
@@ -243,10 +238,10 @@ const render = () => {
 
   $('rGap').textContent = money(r.gap);
   $('lFlight').textContent = `− Extra flight miles (${num(r.extraFlightMiles)} mi × ${input.p})`;
-  $('rFlight').textContent = `− ${money(r.flightMilesValue)}`;
+  $('rFlight').textContent = signed(r.flightMilesValue);
   $('lCard').textContent = `− Extra card miles (${input.c} × G × ${input.p})`;
-  $('rCard').textContent = `− ${money(r.cardMilesValue)}`;
-  $('rBag').textContent = `− ${money(r.baggage)}`;
+  $('rCard').textContent = signed(r.cardMilesValue);
+  $('rBag').textContent = signed(r.baggage);
   $('rNet').textContent = `= ${money(r.netCost)}`;
   $('lBudget').textContent = `Comfort budget (${money(input.k)} × ${r.hours} hr)`;
   $('rBudget').textContent = money(r.comfortBudget);
