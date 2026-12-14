@@ -88,3 +88,36 @@ describe('boundary validation', () => {
     expect(() => evaluate(trip('tokyo', 728, Infinity))).toThrow();
   });
 });
+
+describe('displayed thresholds agree with the verdict', () => {
+  test('an exact tie at G* is premium, one cent more is economy', () => {
+    const tie = { economyType: 'value', legs: 1, k: 162.6, baggage: 137 };
+    const r = evaluate(trip('sydney', 1252.8, 2802.8, tie));
+    expect(r.breakEvenCeiling).toBe(1550);
+    expect(r.premiumCeiling).toBe(2802.8);
+    expect(r.verdict).toBe('premium');
+    expect(evaluate(trip('sydney', 1252.8, 2802.81, tie)).verdict).toBe('economy');
+  });
+
+  test('premiumCeiling wins and one cent above loses, on random cent-valued quotes', () => {
+    const routes = Object.keys(ROUTES);
+    let seed = 7;
+    const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < 20000; i++) {
+      const base = trip(routes[i % routes.length], Math.round(rand() * 300000) / 100, 0, {
+        legs: 1 + (i % 2),
+        k: Math.round(rand() * 20000) / 100,
+        baggage: Math.round(rand() * 200),
+      });
+      const { premiumCeiling } = evaluate(base);
+      expect(evaluate({ ...base, premiumFare: premiumCeiling }).verdict).toBe('premium');
+      expect(evaluate({ ...base, premiumFare: Math.round(premiumCeiling * 100 + 1) / 100 }).verdict).toBe('economy');
+    }
+  });
+
+  test('rounded-up net cost per hour never exceeds k when premium wins', () => {
+    const r = evaluate(trip('tokyo', 728, 1988, { k: 81.43 }));
+    expect(r.verdict).toBe('premium');
+    expect(r.netPerHourCeiling).toBeLessThanOrEqual(81.43);
+  });
+});

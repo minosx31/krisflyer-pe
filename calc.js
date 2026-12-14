@@ -27,6 +27,28 @@ export const PREMIUM_FARES = {
 
 export const DEFAULTS = { k: 50, p: 0.017, c: 3, baggage: 0 };
 
+const exact = (x) => {
+  const [mantissa, exp = '0'] = String(x).toLowerCase().split('e');
+  const [int, frac = ''] = mantissa.replace('-', '').split('.');
+  const sign = mantissa.startsWith('-') ? -1n : 1n;
+  const shift = Number(exp) - frac.length;
+  const n = sign * BigInt(int + frac);
+  return shift >= 0 ? { n: n * 10n ** BigInt(shift), d: 1n } : { n, d: 10n ** BigInt(-shift) };
+};
+const add = (a, b) => ({ n: a.n * b.d + b.n * a.d, d: a.d * b.d });
+const neg = (a) => ({ n: -a.n, d: a.d });
+const sub = (a, b) => add(a, neg(b));
+const mul = (a, b) => ({ n: a.n * b.n, d: a.d * b.d });
+const div = (a, b) => (b.n < 0n ? { n: -a.n * b.d, d: -b.n * a.d } : { n: a.n * b.d, d: b.n * a.d });
+const le = (a, b) => a.n * b.d <= b.n * a.d;
+const ZERO = exact(0);
+const ONE = exact(1);
+const floorCents = ({ n, d }) => {
+  const m = n * 100n;
+  return Number(m >= 0n ? m / d : -((-m + d - 1n) / d)) / 100;
+};
+const ceilCents = (a) => -floorCents(neg(a));
+
 export function evaluate(input) {
   const { economyFare, premiumFare, economyType, premiumType, miles, hours, legs, k, p, c, baggage } = input;
   const economy = ECONOMY_FARES[economyType];
@@ -38,8 +60,19 @@ export function evaluate(input) {
   if (![economyFare, premiumFare, miles, hours, legs, k, p, c, baggage].every(Number.isFinite)) {
     throw new Error('All inputs must be numbers.');
   }
-  if (H <= 0) throw new Error('Flight hours must be greater than zero.');
-  if (1 - c * p <= 0) throw new Error('Card miles value (c × p) must be below S$1 per S$1 spent.');
+  const x = Object.fromEntries(
+    Object.entries({ economyFare, premiumFare, miles, hours, legs, k, p, c, baggage }).map(([key, v]) => [key, exact(v)]),
+  );
+  const exactH = mul(x.hours, x.legs);
+  const oneMinusCp = sub(ONE, mul(x.c, x.p));
+  if (le(exactH, ZERO)) throw new Error('Flight hours must be greater than zero.');
+  if (le(oneMinusCp, ZERO)) throw new Error('Card miles value (c × p) must be below S$1 per S$1 spent.');
+
+  const exactGap = sub(x.premiumFare, x.economyFare);
+  const exactMiles = mul(mul(x.miles, x.legs), sub(exact(premium.earn), exact(economy.earn)));
+  const exactNet = sub(sub(sub(exactGap, mul(x.p, exactMiles)), mul(mul(x.p, x.c), exactGap)), x.baggage);
+  const exactBudget = mul(x.k, exactH);
+  const exactBreakEven = div(add(add(exactBudget, mul(x.p, exactMiles)), x.baggage), oneMinusCp);
 
   const G = premiumFare - economyFare;
   const extraFlightMiles = miles * legs * (premium.earn - economy.earn);
@@ -61,7 +94,10 @@ export function evaluate(input) {
     netPerHour: netCost / H,
     breakEvenGap,
     maxPremiumFare: economyFare + breakEvenGap,
-    verdict: netCost <= comfortBudget ? 'premium' : 'economy',
+    verdict: le(exactNet, exactBudget) ? 'premium' : 'economy',
+    premiumCeiling: floorCents(add(x.economyFare, exactBreakEven)),
+    breakEvenCeiling: floorCents(exactBreakEven),
+    netPerHourCeiling: ceilCents(div(exactNet, exactH)),
     margin: comfortBudget - netCost,
   };
 }

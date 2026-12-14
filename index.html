@@ -163,7 +163,7 @@
 import { ROUTES, ECONOMY_FARES, PREMIUM_FARES, DEFAULTS, evaluate } from './calc.js';
 
 const $ = (id) => document.getElementById(id);
-const money = (n) => `${n < 0 ? '−' : ''}S$${Math.abs(n).toLocaleString('en-SG', { maximumFractionDigits: 0 })}`;
+const money = (n, digits = 0) => `${n < 0 ? '−' : ''}S$${Math.abs(n).toLocaleString('en-SG', { maximumFractionDigits: digits })}`;
 const signed = (n) => `${n < 0 ? '+' : '−'} ${money(Math.abs(n))}`;
 const num = (n) => n.toLocaleString('en-SG', { maximumFractionDigits: 0 });
 const read = (id) => ($(id).value.trim() === '' ? NaN : Number($(id).value));
@@ -227,8 +227,8 @@ const render = () => {
   $('gapBadge').textContent = `${r.gap >= 0 ? '+' : ''}${money(r.gap)}`;
   $('verdict').classList.toggle('premium', premium);
   $('verdictTitle').textContent = premium ? 'Premium Economy is worth it' : 'Stick with Economy';
-  $('verdictMax').textContent = `Worth up to ${money(r.maxPremiumFare)} for Premium Economy on this route.`;
-  $('verdictRate').textContent = `Net cost ${money(r.netPerHour)}/hr vs your ${money(input.k)}/hr.`;
+  $('verdictMax').textContent = `Worth up to ${money(r.premiumCeiling, 2)} for Premium Economy on this route.`;
+  $('verdictRate').textContent = `Net cost ${money(r.netPerHourCeiling, 2)}/hr vs your ${money(input.k, 2)}/hr.`;
 
   const scale = Math.max(r.netCost, r.comfortBudget, 1);
   $('barNet').style.width = `${Math.max(0, r.netCost) / scale * 100}%`;
@@ -245,7 +245,7 @@ const render = () => {
   $('rNet').textContent = `= ${money(r.netCost)}`;
   $('lBudget').textContent = `Comfort budget (${money(input.k)} × ${r.hours} hr)`;
   $('rBudget').textContent = money(r.comfortBudget);
-  $('rBreak').textContent = money(r.breakEvenGap);
+  $('rBreak').textContent = money(r.breakEvenCeiling, 2);
 };
 
 $('route').addEventListener('input', applyRoute);
